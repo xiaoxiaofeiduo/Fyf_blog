@@ -2,6 +2,28 @@
 
 export const generatedPosts = [
   {
+    "slug": "性能测试-AI网关性能测试方案与实践",
+    "sourcePath": "../content/posts/性能测试/AI网关性能测试方案与实践.md",
+    "category": "性能测试",
+    "title": "AI 网关性能测试方案与实践：从 Mock 服务到 QPS、延迟与 TTFT",
+    "date": "2026-09-10",
+    "summary": "一次完整的 AI 网关性能测试实践：构建可控 Mock LLM，设计非流式最大 QPS 与流式 TTFT 两套方案，接入 k6、Prometheus 和 Grafana，并通过多轮 A/B 测试得到可解释的容量结论。",
+    "tags": [
+      "性能测试",
+      "AI网关",
+      "k6",
+      "Mock LLM",
+      "TTFT",
+      "SSE",
+      "Prometheus",
+      "Grafana",
+      "PostgreSQL"
+    ],
+    "cover": "app-purple",
+    "readingTime": "32 分钟",
+    "featured": true
+  },
+  {
     "slug": "功能测试-blog_agent_intent_detection",
     "sourcePath": "../content/posts/功能测试/blog_agent_intent_detection.md",
     "category": "功能测试",
