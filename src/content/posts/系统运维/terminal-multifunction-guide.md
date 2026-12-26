@@ -1,12 +1,15 @@
 ---
+id: zsh-terminal
 title: 打造一个多功能终端环境：基于 zsh、oh-my-zsh 与常用开发工具链
 date: 2026-06-25
 summary: 基于当前终端配置，梳理如何用 zsh、oh-my-zsh、自定义主题、插件补全、目录跳转和多语言工具链实现一个高效的多功能终端。
 tags: macOS, zsh, oh-my-zsh, 终端配置, 开发环境
-cover: app-teal
 readingTime: 10 分钟
-featured: false
+art: 3
+legacySlug: 系统运维-terminal-multifunction-guide
 ---
+
+> 公开版已使用示例地址和配置，实际部署时请按自己的环境替换。
 
 # 简介
 
@@ -16,10 +19,10 @@ featured: false
 
 * shell：zsh
 * 框架：oh-my-zsh
-* 主题：自定义 `yunfei` 主题
+* 主题：自定义 `custom-prompt` 主题
 * 插件：`git`、`brew`、`laravel5`、`autojump`、`zsh-autosuggestions`、`zsh-syntax-highlighting`
 * 工具链：Homebrew、pyenv、RVM、Docker、Cargo、Go、Lua
-* 本地 CLI：`~/.local/bin`、`~/.mavis/bin` 等用户级命令目录
+* 本地 CLI：`~/.local/bin`、`~/.tools/bin` 等用户级命令目录
 
 最终效果是：打开终端后，可以直接看到当前用户、主机、目录、Git 分支、仓库状态、Python 虚拟环境、当前时间以及上一条命令退出码；输入命令时有历史建议和语法高亮；进入项目后可以直接使用 Python、Ruby、Rust、Go、Docker 等工具。
 
@@ -79,7 +82,7 @@ git clone https://github.com/zsh-users/zsh-syntax-highlighting.git \
 ```zsh
 export ZSH=$HOME/.oh-my-zsh
 
-ZSH_THEME="yunfei"
+ZSH_THEME="custom-prompt"
 
 plugins=(
   git
@@ -100,7 +103,7 @@ export LANG=en_US.UTF-8
 
 这里有几个重点：
 
-* `ZSH_THEME="yunfei"` 表示使用自定义主题文件 `~/.oh-my-zsh/themes/yunfei.zsh-theme`。
+* `ZSH_THEME="custom-prompt"` 表示使用自定义主题文件 `~/.oh-my-zsh/themes/custom-prompt.zsh-theme`。
 * `git` 插件提供 Git 相关别名和提示符函数，例如主题里用到的 `git_prompt_info`。
 * `brew` 插件增强 Homebrew 使用体验。
 * `autojump` 根据历史访问目录实现快速跳转。
@@ -118,8 +121,8 @@ source ~/.zshrc
 `autojump` 的价值在于减少长路径输入。安装并启用后，日常只要正常 `cd` 进入过目录，后续就可以用 `j` 快速跳转：
 
 ```bash
-cd ~/Desktop/个人博客
-j 个人博客
+cd ~/projects/demo-blog
+j demo-blog
 ```
 
 如果某些目录跳转不准，可以查看权重：
@@ -203,7 +206,7 @@ which lua
 Docker Desktop 会把 CLI 和补全配置加入终端：
 
 ```zsh
-fpath=(/Users/fanyunfei/.docker/completions $fpath)
+fpath=($HOME/.docker/completions $fpath)
 autoload -Uz compinit
 compinit
 
@@ -235,7 +238,7 @@ exec zsh
 
 ```zsh
 . "$HOME/.local/bin/env"
-export PATH="/Users/fanyunfei/.mavis/bin:$PATH"
+export PATH="$HOME/.tools/bin:$PATH"
 ```
 
 这类配置适合放本地脚本、AI CLI、个人工具或第三方命令。建议遵守两个原则：
@@ -252,10 +255,10 @@ chmod +x ~/.local/bin/my-tool
 
 ## 自定义主题：把上下文放进提示符
 
-当前主题 `yunfei` 的核心目标是让提示符直接展示工作上下文。主题文件路径为：
+当前主题 `custom-prompt` 的核心目标是让提示符直接展示工作上下文。主题文件路径为：
 
 ```text
-~/.oh-my-zsh/themes/yunfei.zsh-theme
+~/.oh-my-zsh/themes/custom-prompt.zsh-theme
 ```
 
 提示符大致包含：
@@ -386,7 +389,7 @@ DISABLE_UNTRACKED_FILES_DIRTY="true"
 然后在 `~/.zsh_secrets` 中写：
 
 ```zsh
-export SOME_API_KEY="your-key"
+export SOME_API_KEY="<YOUR_API_KEY>"
 ```
 
 这样写博客、同步 dotfiles 或截图时，不容易误泄露敏感信息。

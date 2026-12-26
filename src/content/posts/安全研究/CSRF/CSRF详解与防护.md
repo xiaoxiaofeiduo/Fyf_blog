@@ -1,13 +1,13 @@
 ---
+id: csrf
 title: CSRF 漏洞详解与防护实践
 date: 2026-05-18
 summary: 系统梳理CSRF的漏洞原理、常见攻击方式、风险影响、测试关注点和工程防护手段。
 tags: 漏洞库, Web安全, CSRF, 安全防护, 安全测试
-cover: app-blue
 readingTime: 14 分钟
-featured: false
+art: 15
+legacySlug: 安全研究-CSRF-CSRF详解与防护
 ---
-# CSRF 漏洞详解与防护实践
 
 CSRF 是 Web 安全测试和安全防护中常见的一类风险。它通常出现在应用处理用户输入、服务端资源、浏览器行为、数据库查询或系统边界时。本文将原有漏洞条目内容整合为一篇独立文章，覆盖漏洞原理、攻击方式、潜在影响、测试关注点和防护实践。
 
@@ -23,13 +23,13 @@ CSRF 是 Web 安全测试和安全防护中常见的一类风险。它通常出�
 
 当您使用应用程序时，从浏览器发送到应用程序的许多 HTTP 请求都是您显式操作的结果，例如，当您在地址栏中键入 URL 或单击链接时。 但是，其他 HTTP 请求是由浏览器在处理当前网页上包含的代码时隐式发送的。 例如，如果页面包含图像，则将通过单独的 HTTP 请求获取该图像。
 
-此类隐式请求也可以定向到与您正在查看的页面位置无关的域。 例如，test.com 上显示的图像实际上可能来自 example.com。 在这种情况下，最重要的是，对两个位置的请求来自同一浏览器，因此您当前的身份验证方法（无论是会话 cookie 还是其他方法）适用于这两个位置。 因此，如果您的浏览器打开 test.com 并从 example.com 获取图像，从而在 example.com 创建用户会话，则 example.com Web 应用程序会将您视为经过身份验证的用户（即使您最初打开 test.com， 不是 example.com）。
+此类隐式请求也可以定向到与您正在查看的页面位置无关的域。 例如，demo.example.net 上显示的图像实际上可能来自 example.com。 在这种情况下，最重要的是，对两个位置的请求来自同一浏览器，因此您当前的身份验证方法（无论是会话 cookie 还是其他方法）适用于这两个位置。 因此，如果您的浏览器打开 demo.example.net 并从 example.com 获取图像，从而在 example.com 创建用户会话，则 example.com Web 应用程序会将您视为经过身份验证的用户（即使您最初打开 demo.example.net， 不是 example.com）。
 
 结合起来，可以利用这两种行为通过以下方式执行跨站点请求伪造攻击：
 
 1. 受害者在目标 Web 应用程序（例如 example.com）中进行身份验证。
 
-2. 攻击者使用社交工程诱骗受害者访问恶意网站（例如 test.com）。
+2. 攻击者使用社交工程诱骗受害者访问恶意网站（例如 demo.example.net）。
 
 3. 恶意网页包含导致受害者浏览器向目标（例如 example.com）发送隐式请求的代码（例如图像标签）。
 
@@ -68,17 +68,17 @@ CSRF 漏洞可能基于 GET 或 POST 请求。
 </form>
 ```
 
-攻击者创建一个恶意页面http://example.attacker/exploit.html，内容如下：
+攻击者创建一个恶意页面http://demo.example.net/exploit.html，内容如下：
 
 ```
 <body onload=document.email.submit()>
     <form action="http://example.com/set_email.php" method="post" name="email">
-        <input type="hidden" id="email" value="attacker@example.attacker">
+        <input type="hidden" id="email" value="user1@example.org">
     </form>
 </body>
 ```
 
-然后，攻击者创建一封钓鱼电子邮件并将其发送给金融应用程序的用户，诱骗用户访问http://example.attacker/set_email.html。 假设用户已经通过 example.com 登录到应用程序，则应用程序将收到伪造的请求，并将报告电子邮件更改为attacker@example.attacker。 因此，攻击者将每天收到有关公司财务运营的敏感报告。
+然后，攻击者创建一封钓鱼电子邮件并将其发送给金融应用程序的用户，诱骗用户访问http://demo.example.net/set_email.html。 假设用户已经通过 example.com 登录到应用程序，则应用程序将收到伪造的请求，并将报告电子邮件更改为user1@example.org。 因此，攻击者将每天收到有关公司财务运营的敏感报告。
 
 ### 跨站点请求伪造攻击的潜在后果
 

@@ -1,12 +1,15 @@
 ---
+id: x11vnc
 title: Ubuntu 配置 x11VNC
 date: 2026-05-21
 summary: 迁移旧博客中 Ubuntu 安装、启动 x11VNC 并配置 systemd 自动启动的步骤。
 tags: Ubuntu, x11VNC, 远程桌面
-cover: app-pink
 readingTime: 6 分钟
-featured: false
+art: 13
+legacySlug: 系统运维-ubuntu-x11vnc
 ---
+
+> 公开版已使用示例地址和配置，实际部署时请按自己的环境替换。
 
 # 简介
 
@@ -30,7 +33,7 @@ x11VNC 是一个 VNC 服务器，它允许人们使用任何 VNC viewer 远程�
 
     sudo apt-get install x11vnc
 
-* 设置密码（x11vnc）密码默认保存在 /home/\<username\>/.vnc/passwd 文件中
+* 设置密码（x11vnc）密码默认保存在 /home/demo/.vnc/passwd 文件中
 
     x11vnc -storepasswd （根据提示输入密码，保存密码至默认文件选择“Y”）
 
@@ -53,7 +56,7 @@ After=multi-user.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/x11vnc -auth guess -forever -loop -noxdamage -repeat -rfbauth /home/<username>/.vnc/passwd -rfbport 5900 -shared
+ExecStart=/usr/bin/x11vnc -auth guess -forever -loop -noxdamage -repeat -rfbauth /home/demo/.vnc/passwd -rfbport 5900 -shared
 
 [Install]
 WantedBy=multi-user.target

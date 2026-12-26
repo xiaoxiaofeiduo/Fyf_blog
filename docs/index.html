@@ -1,20 +1,50 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="云飞的海拉鲁探索日志，以《塞尔达传说：王国之泪》粉丝主题记录 Web 安全、大模型、系统运维与测试工程实践。"
-    />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=hyrule-2" />
-    <meta name="theme-color" content="#071713" />
-    <link rel="preload" href="./hyrule-vista.jpg" as="image" fetchpriority="high" />
-    <title>海拉鲁探索日志 · 云飞</title>
-    <script type="module" crossorigin src="/Fyf_blog/assets/index-OE7933vD.js"></script>
-    <link rel="stylesheet" crossorigin href="/Fyf_blog/assets/index-BdikC0GA.css">
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="我是云飞，做软件测试，也写工具。这里放着我的开源项目，以及调试 AI 应用、排查系统故障和验证 Web 安全的技术笔记。">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="./cat.svg" type="image/svg+xml">
+  <title>云飞 · 个人主页</title>
+  <script>try{if (localStorage.getItem('yf-mode')==='dark') document.documentElement.dataset.theme='dark'}catch{}</script>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./articles-public.js"></script>
+  <script defer src="./journal.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="#/" class="brand" aria-label="云飞的个人主页"><img src="./cat.svg" width="42" height="40" alt="">Yunfei</a>
+    <nav aria-label="主导航">
+      <a href="#/" data-section="profile">首页</a>
+      <a href="#/posts" data-section="home">文章</a>
+      <a href="#/archive" data-section="archive">归档</a>
+      <a href="#/saved" data-section="saved">收藏</a>
+    </nav>
+    <div class="tools">
+      <button id="search" class="icon-btn" title="搜索文章 ( / )" aria-label="搜索文章" aria-haspopup="dialog"></button>
+      <button id="theme" class="icon-btn"></button>
+    </div>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer class="wrap footer"><span>© 2026 云飞的测试日志</span><button data-top>回到顶部</button></footer>
+<dialog id="lookup" aria-label="搜索文章">
+  <form id="finder" role="search">
+    <span id="search-symbol"></span>
+    <input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索标题、标签或正文" autocomplete="off" spellcheck="false" maxlength="100">
+    <button type="button" data-close class="icon-btn" aria-label="关闭搜索"></button>
+  </form>
+  <div class="results" aria-live="polite"></div>
+</dialog>
+<dialog id="zoom" aria-label="查看图片">
+  <button data-close class="icon-btn" aria-label="关闭图片"></button>
+  <div class="viewer"><img alt=""></div>
+</dialog>
+<div role="status" id="toast"></div>
+<noscript>请启用 JavaScript 以浏览文章。</noscript>
+</body>
 </html>

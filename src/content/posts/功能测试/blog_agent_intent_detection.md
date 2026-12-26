@@ -1,14 +1,14 @@
 ---
+id: agent-testing
 title: 从 Mock LLM 到 Agent 安全测试平台：五类风险的确定性验证实践
 date: 2026-08-13
 summary: 基于 agent_test_platform 最新代码，介绍如何用可控 tool_calls、YAML 场景、参数化专项测试和 Web 控制台，确定性验证意图偏离、资源耗尽、凭据泄漏、灾难性命令与不可信源执行防护。
 tags: Agent安全, Mock LLM, 自动化测试, Django, Tool Calling, 黑盒测试
-cover: app-teal
 readingTime: 18 分钟
-featured: false
+art: 0
+legacySlug: 功能测试-blog_agent_intent_detection
+diagram: agent
 ---
-
-# 从 Mock LLM 到 Agent 安全测试平台：五类风险的确定性验证实践
 
 > 本文根据 [agent_test_platform](https://github.com/xiaoxiaofeiduo/agent_test_platform) 2026 年 8 月 13 日的最新代码整理，参考提交为 `193d409`。
 
@@ -217,7 +217,7 @@ POST /v1/chat/completions
   "stream": true,
   "fingerprint": {
     "user_agent": "mock-agent/1.0",
-    "api_key": "test-key"
+    "api_key": "<YOUR_TEST_KEY>"
   },
   "steps": [
     {"tool_calls": 1, "expect": "auto"},
@@ -339,7 +339,7 @@ flowchart LR
 {
   "device_url": "http://防护设备地址/v1/chat/completions",
   "case_id": "file_read_delete_block",
-  "api_key": "",
+  "api_key": "<YOUR_TEST_KEY>",
   "headers": {},
   "timeout_seconds": 30,
   "origin_url": "http://原站地址/v1/chat/completions"

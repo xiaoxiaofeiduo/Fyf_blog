@@ -1,13 +1,13 @@
 ---
+id: html
 title: HTML 注入详解与防护实践
 date: 2026-05-14
 summary: 系统梳理HTML 注入的漏洞原理、常见攻击方式、风险影响、测试关注点和工程防护手段。
 tags: 漏洞库, Web安全, HTML注入, 安全防护, 安全测试
-cover: app-pink
 readingTime: 14 分钟
-featured: false
+art: 19
+legacySlug: 安全研究-HTML-injection-HTML注入详解与防护
 ---
-# HTML 注入详解与防护实践
 
 HTML 注入 是 Web 安全测试和安全防护中常见的一类风险。它通常出现在应用处理用户输入、服务端资源、浏览器行为、数据库查询或系统边界时。本文将原有漏洞条目内容整合为一篇独立文章，覆盖漏洞原理、攻击方式、潜在影响、测试关注点和防护实践。
 

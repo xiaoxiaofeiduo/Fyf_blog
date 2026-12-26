@@ -1,13 +1,13 @@
 ---
+id: json
 title: JSON 注入详解与防护实践
 date: 2026-05-12
 summary: 系统梳理JSON 注入的漏洞原理、常见攻击方式、风险影响、测试关注点和工程防护手段。
 tags: 漏洞库, Web安全, JSON注入, 安全防护, 安全测试
-cover: app-blue
 readingTime: 13 分钟
-featured: false
+art: 21
+legacySlug: 安全研究-JSON-injection-JSON注入详解与防护
 ---
-# JSON 注入详解与防护实践
 
 JSON 注入 是 Web 安全测试和安全防护中常见的一类风险。它通常出现在应用处理用户输入、服务端资源、浏览器行为、数据库查询或系统边界时。本文将原有漏洞条目内容整合为一篇独立文章，覆盖漏洞原理、攻击方式、潜在影响、测试关注点和防护实践。
 

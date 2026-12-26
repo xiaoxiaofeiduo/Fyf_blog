@@ -1,14 +1,14 @@
 ---
+id: deepseek-vision
 title: 为 DeepSeek V4 补上视觉能力：Copilot Chat 视觉代理实践
 date: 2026-07-28
 summary: DeepSeek V4 擅长推理和编码，却无法直接读取图片。本文通过 Copilot Chat 视觉代理补齐这一短板，并整理配置方法、适用场景、能力边界与验证清单。
 tags: DeepSeek V4, GitHub Copilot, VS Code, 多模态Agent, 视觉代理, Agent
-cover: app-blue
 readingTime: 7 分钟
-featured: true
+art: 1
+legacySlug: AI-实践-deepseek-v4-copilot-multimodal-agent
+diagram: deepseek
 ---
-
-# 为 DeepSeek V4 补上视觉能力：Copilot Chat 视觉代理实践
 
 这次实践只想解决一个具体问题：**DeepSeek V4 擅长推理、编码和工具调用，却不能直接看懂图片。**
 

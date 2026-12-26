@@ -1,13 +1,13 @@
 ---
+id: xxe
 title: XXE 漏洞详解与防护实践
 date: 2026-04-25
 summary: 系统梳理XXE的漏洞原理、常见攻击方式、风险影响、测试关注点和工程防护手段。
 tags: 漏洞库, Web安全, XXE, 安全防护, 安全测试
-cover: app-orange
 readingTime: 18 分钟
-featured: false
+art: 30
+legacySlug: 安全研究-XXE-XXE漏洞详解与防护
 ---
-# XXE 漏洞详解与防护实践
 
 XXE 是 Web 安全测试和安全防护中常见的一类风险。它通常出现在应用处理用户输入、服务端资源、浏览器行为、数据库查询或系统边界时。本文将原有漏洞条目内容整合为一篇独立文章，覆盖漏洞原理、攻击方式、潜在影响、测试关注点和防护实践。
 
@@ -126,10 +126,10 @@ Host: example.com
 Response:
 ```
 HTTP/1.0 200 OK
-root:x:0:0:root:/root:/bin/bash
-daemon:x:1:1:daemon:/usr/sbin:/bin/sh 
-bin:x:2:2:bin:/bin:/bin/sh
-sys:x:3:3:sys:/dev:/bin/sh 
+[已省略系统账户记录]
+[已省略系统账户记录]
+[已省略系统账户记录]
+[已省略系统账户记录]
 (...)
 ```
 
@@ -147,7 +147,7 @@ Host: example.com
 <!DOCTYPE foo [
   <!ELEMENT foo ANY>
   <!ENTITY xxe SYSTEM
-  "http://192.168.0.1/secret.txt">
+  "http://192.0.2.10/secret.txt">
 ]>
 <foo>
   &xxe;
@@ -238,7 +238,7 @@ Response:
 
 ```
 HTTP/1.0 200 OK
-IyAvZXRjL2ZzdGFiOiBzdGF0aWMgZmlsZSBzeXN0ZW0gaW5mb3JtYXRpb24uDQojDQojIDxmaWxlIHN5c3RlbT4gPG1vdW50IHBvaW50PiAgIDx0eXBlPiAgPG9wdGlvbnM+ICAgICAgIDxkdW1wPiAgPHBhc3M+DQoNCnByb2MgIC9wcm9jICBwcm9jICBkZWZhdWx0cyAgMCAgMA0KIyAvZGV2L3NkYTUNClVVSUQ9YmUzNWE3MDktYzc4Ny00MTk4LWE5MDMtZDVmZGM4MGFiMmY4ICAvICBleHQzICByZWxhdGltZSxlcnJvcnM9cmVtb3VudC1ybyAgMCAgMQ0KIyAvZGV2L3NkYTYNClVVSUQ9Y2VlMTVlY2EtNWIyZS00OGFkLTk3MzUtZWFlNWFjMTRiYzkwICBub25lICBzd2...
+[已省略编码后的文件内容]...
 ```
 
 ### XXE 攻击的潜在后果

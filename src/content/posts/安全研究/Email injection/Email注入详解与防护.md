@@ -1,13 +1,13 @@
 ---
+id: email
 title: Email 注入详解与防护实践
 date: 2026-05-15
 summary: 系统梳理Email 注入的漏洞原理、常见攻击方式、风险影响、测试关注点和工程防护手段。
 tags: 漏洞库, Web安全, Email注入, 安全防护, 安全测试
-cover: app-orange
 readingTime: 13 分钟
-featured: false
+art: 18
+legacySlug: 安全研究-Email-injection-Email注入详解与防护
 ---
-# Email 注入详解与防护实践
 
 Email 注入 是 Web 安全测试和安全防护中常见的一类风险。它通常出现在应用处理用户输入、服务端资源、浏览器行为、数据库查询或系统边界时。本文将原有漏洞条目内容整合为一篇独立文章，覆盖漏洞原理、攻击方式、潜在影响、测试关注点和防护实践。
 
@@ -38,28 +38,28 @@ SMTP 是互联网最古老的协议之一，于 1981 年在 RFC 788 中首次定
 #### 以下是简单 SMTP 对话的示例 (> = sent, < = received)：
 
 ```
-> MAIL FROM:<postmaster@invicti.com>
+> MAIL FROM:<user1@example.org>
   < 250 OK
-> RCPT TO:<anna@example.com>
+> RCPT TO:<user2@example.org>
   < 250 OK
-> RCPT TO:<barbara@example.com>
+> RCPT TO:<user3@example.org>
   < 250 OK
 > DATA
   < 354 Send message content; end with <CRLF>.<CRLF>
 > Content-Type: text/html
 > Date: Wed, 25 Dec 2019 00:00:01
-> From: Santa Claus <santaclaus@invicti.com>
+> From: Santa Claus <user4@example.org>
 > Subject: Your Gifts Are Here
-> To: Not Naughty <notnaughty@example.com>
+> To: Not Naughty <user5@example.org>
 >
 > Hello!
-> Your gifts are here, <a href="https://malicioushackersdomain.com/">come to the tree</a>!
+> Your gifts are here, <a href="https://demo.example.net/">come to the tree</a>!
 > --
 > Santa
 > .
   < 250 OK
 ```
-上述来自 postmaster@invicti.com 的电子邮件将由 anna@example.com 和 barbara@example.com 收到。 然而，对于用户来说，该邮件似乎是由圣诞老人<santaclaus@invicti.com>（而不是postmaster@invicti.com）发送的。 他们还会看到收件人是 Not Naughty <notnaughty@example.com>，而不是他们自己的地址。 除非安娜和芭芭拉在电子邮件客户端中手动打开电子邮件标头，否则他们根本看不到真正的发件人。
+上述来自 user1@example.org 的电子邮件将由 user2@example.org 和 user3@example.org 收到。 然而，对于用户来说，该邮件似乎是由圣诞老人<user4@example.org>（而不是user1@example.org）发送的。 他们还会看到收件人是 Not Naughty <user5@example.org>，而不是他们自己的地址。 除非安娜和芭芭拉在电子邮件客户端中手动打开电子邮件标头，否则他们根本看不到真正的发件人。
 
 ### 电子邮件注入的工作原理
 
@@ -90,19 +90,19 @@ mail($to, $subject, $message, $headers);
 
 ```
 POST /contact.php HTTP/1.1
-Host: www.example2.com
-name=Anna Smith&replyTo=anna@example.com&message=Hello
+Host: www.demo.example.net
+name=Anna Smith&replyTo=user2@example.org&message=Hello
 ```
 
 攻击者可以滥用此联系表单并通过发送以下 POST 请求注入电子邮件数据：
 
 ```
 POST /contact.php HTTP/1.1
-Host: www.example2.com
-name=Best Product\r\nbcc: everyone@example3.com&replyTo=blame_anna@example.com&message=Buy my product!
+Host: www.demo.example.net
+name=Best Product\r\nbcc: user6@example.org&replyTo=user7@example.org&message=Buy my product!
 ```
 
-攻击者插入换行符（\r\n – 回车和换行，CRLF）并附加包含其他电子邮件地址的 BCC 标头。 电子邮件库将这些地址转换为 RCPT TO 命令，并将邮件不仅传递给预期收件人，而且传递给这些额外的地址。 此攻击还涉及欺骗replyTo标头，使收件人相信电子邮件来自其他人（blame_anna@example.com）。
+攻击者插入换行符（\r\n – 回车和换行，CRLF）并附加包含其他电子邮件地址的 BCC 标头。 电子邮件库将这些地址转换为 RCPT TO 命令，并将邮件不仅传递给预期收件人，而且传递给这些额外的地址。 此攻击还涉及欺骗replyTo标头，使收件人相信电子邮件来自其他人（user7@example.org）。
 
 ### 电子邮件注入攻击的潜在后果
 电子邮件注入漏洞被认为是一个严重的网络安全问题。 虽然电子邮件注入不会对存在安全漏洞的 Web 应用程序或其 Web 服务器产生直接危害，但电子邮件注入可以允许攻击者在各种攻击中向任意收件人发送包含任意内容的电子邮件。

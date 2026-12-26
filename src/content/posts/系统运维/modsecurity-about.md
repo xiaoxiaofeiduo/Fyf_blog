@@ -1,11 +1,12 @@
 ---
+id: modsecurity
 title: 什么是 ModSecurity
 date: 2026-05-23
 summary: ModSecurity 是适用于 Apache、IIS 和 Nginx 的开源跨平台 Web 应用防火墙引擎。
 tags: ModSecurity, WAF, Web 安全防护
-cover: app-green
 readingTime: 3 分钟
-featured: true
+art: 11
+legacySlug: 系统运维-modsecurity-about
 ---
 
 # 简介

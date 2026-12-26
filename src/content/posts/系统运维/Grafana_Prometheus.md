@@ -1,15 +1,16 @@
 ---
+id: grafana
 title: Grafana + Prometheus 实战
 date: 2026-05-28
 summary: Grafana + Prometheus 实战监控部署指南
 tags: Grafana, Prometheus, Linux
-cover: app-orange
 readingTime: 8 分钟
-featured: false
+art: 9
+legacySlug: 系统运维-Grafana_Prometheus
 ---
 
+> 公开版已使用示例地址和配置，实际部署时请按自己的环境替换。
 
-# Grafana + Prometheus 实战监控部署指南
 
 ## 1. 背景
 
@@ -32,7 +33,7 @@ featured: false
 
 ---
 
-# 2. 架构说明
+## 2. 架构说明
 
 整体架构如下：
 
@@ -50,43 +51,33 @@ node_exporter --> Prometheus --> Grafana
 
 ---
 
-# 3. 环境信息
+## 3. 环境信息
 
-## Prometheus
+### Prometheus
 
 Web 管理界面：
 
 ```text
-http://10.10.121.34:9090
+http://192.0.2.10:9090
 ```
 
 Prometheus 安装目录：
 
 ```bash
-/home/riversec/prometheus-2.45.0-rc.0.linux-amd64
+/opt/monitoring/prometheus-2.45.0-rc.0.linux-amd64
 ```
 
 ---
 
-## Grafana
+### Grafana
 
 Web 管理界面：
 
 ```text
-http://10.10.121.34:3000
+http://192.0.2.10:3000
 ```
 
-默认账号：
-
-```text
-admin@localhost
-```
-
-默认密码：
-
-```text
-Admin123
-```
+登录时请使用自己创建的账号，首次登录后更换初始密码。
 
 Grafana 启动命令：
 
@@ -96,20 +87,20 @@ sudo systemctl start grafana-server
 
 ---
 
-# 4. Prometheus 配置
+## 4. Prometheus 配置
 
-## 4.1 编辑 Prometheus 配置
+### 4.1 编辑 Prometheus 配置
 
 登录 Prometheus 宿主机：
 
 ```bash
-ssh riversec@10.10.121.34
+ssh operator@192.0.2.10
 ```
 
 进入目录：
 
 ```bash
-cd /home/riversec/prometheus-2.45.0-rc.0.linux-amd64
+cd /opt/monitoring/prometheus-2.45.0-rc.0.linux-amd64
 ```
 
 编辑配置文件：
@@ -121,27 +112,27 @@ sudo vi prometheus.yml
 添加被监控服务器：
 
 ```yaml
-- job_name: "waf_server"
+- job_name: "demo_nodes"
   static_configs:
     - targets:
-      - 10.10.121.37:9100
-      - 10.10.121.18:9100
-      - 10.10.121.17:9100
-      - 10.10.121.15:9100
-      - 10.10.121.19:9100
+      - 192.0.2.11:9100
+      - 192.0.2.12:9100
+      - 192.0.2.13:9100
+      - 192.0.2.14:9100
+      - 192.0.2.15:9100
 ```
 
 新增节点时：
 
 ```yaml
-- 10.10.121.20:9100
+- 192.0.2.16:9100
 ```
 
 即可。
 
 ---
 
-# 5. 重载 Prometheus 配置
+## 5. 重载 Prometheus 配置
 
 查看 Prometheus 进程：
 
@@ -165,18 +156,18 @@ nohup ./prometheus > node.log 2>&1 &
 
 ---
 
-# 6. 部署 node_exporter
+## 6. 部署 node_exporter
 
 登录被监控服务器：
 
 ```bash
-ssh root@10.10.121.20
+ssh operator@192.0.2.16
 ```
 
 下载 exporter：
 
 ```bash
-wget http://10.10.8.250/temp/Safeplus/prometheus/node_exporter-1.6.0.linux-amd64.tar.gz
+# 从官方发行页获取 node_exporter-1.6.0.linux-amd64.tar.gz
 ```
 
 解压：
@@ -205,12 +196,12 @@ nohup ./node_exporter > node.log 2>&1 &
 
 ---
 
-# 7. 验证监控状态
+## 7. 验证监控状态
 
 打开：
 
 ```text
-http://10.10.121.34:9090/targets
+http://192.0.2.10:9090/targets
 ```
 
 查看：
@@ -232,17 +223,17 @@ State = UP
 
 ---
 
-# 8. Grafana 可视化
+## 8. Grafana 可视化
 
 Grafana：
 
 ```text
-http://10.10.121.34:3000
+http://192.0.2.10:3000
 ```
 
 登录后：
 
-## 添加数据源
+### 添加数据源
 
 选择：
 
@@ -253,18 +244,18 @@ Prometheus
 数据源地址：
 
 ```text
-http://10.10.121.34:9090
+http://192.0.2.10:9090
 ```
 
 保存即可。
 
 ---
 
-# 9. 推荐监控面板
+## 9. 推荐监控面板
 
 推荐导入：
 
-## Node Exporter Full
+### Node Exporter Full
 
 Grafana Dashboard ID：
 
@@ -286,7 +277,7 @@ Grafana Dashboard ID：
 
 ---
 
-# 10. GPU / AI 服务监控建议
+## 10. GPU / AI 服务监控建议
 
 对于：
 
@@ -296,7 +287,7 @@ Grafana Dashboard ID：
 
 建议额外监控：
 
-## GPU 指标
+### GPU 指标
 
 例如：
 
@@ -324,7 +315,7 @@ rocm-smi
 ---
 
 
-# 11. 告警建议
+## 11. 告警建议
 
 Prometheus 可结合 Alertmanager：
 
@@ -345,7 +336,7 @@ Prometheus 可结合 Alertmanager：
 
 ---
 
-# 12. 实际应用场景
+## 12. 实际应用场景
 
 目前该监控体系已用于：
 
@@ -367,7 +358,7 @@ Prometheus 可结合 Alertmanager：
 
 ---
 
-# 13. 总结
+## 13. 总结
 
 Prometheus + Grafana 是目前最主流的开源监控方案之一。
 

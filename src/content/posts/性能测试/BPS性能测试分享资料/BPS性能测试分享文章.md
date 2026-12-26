@@ -1,14 +1,16 @@
 ---
+id: bps
 title: 使用 BPS 进行性能测试：并发、吞吐与新建连接
 date: 2026-06-03
 summary: 以 BPS 典型配置为例，梳理并发、吞吐和新建连接三类性能测试的目标、关键参数、Super Flow 设计、Load Profile 与结果观察重点。
-tags: BPS, 性能测试, 并发测试, 吞吐测试, 新建连接
-cover: app-green
+tags: BPS, 并发测试, 吞吐测试, 新建连接
 readingTime: 25 分钟
-featured: false
+art: 5
+legacySlug: 性能测试-BPS性能测试分享资料-BPS性能测试分享文章
 ---
 
-# 使用 BPS 进行性能测试：并发、吞吐与新建连接
+> 公开版根据原配置重绘示意图，使用文档示例网段和通用名称。各场景的测试参数与原文一致。
+
 
 在网络设备、WAF、负载均衡或安全网关的性能验证中，单看一个"性能值"很容易误判设备能力。BPS 的优势在于可以把应用流量、网络端点、TCP 参数和负载曲线组合起来，分别验证不同维度的瓶颈。
 
@@ -22,18 +24,27 @@ featured: false
 
 - Interface MTU 为 1500。
 - Static Hosts 按 `i1_default`、`i2_default` 等标签组织。
-- 外部目标主机使用 `192.168.100.220`，数量为 5。
+- 外部目标主机使用 `203.0.113.10`，数量为 5。
 - 客户端与服务端通过 Component Tags 绑定，例如 Client Tags 选择 `i1_default`，Server Tags 选择 `i2_default`。
 
 这种设计的好处是，测试脚本不直接绑定具体端口或 IP，而是通过标签选择流量源和流量目标。后续切换拓扑、调整主机池或扩展接口时，不需要重写应用流。
 
-![网络配置-端点](00-网络配置-端点.webp)
 
-![网络配置-标签绑定](01-网络配置-标签绑定.webp)
 
-截图中的网络参数可以按三层理解：
+~~~panel
+网络端点与标签 · 配置示例
+客户端 · i1_default | 192.0.2.10
+服务端 · i2_default | 198.51.100.10
+外部主机 · ext_default | 203.0.113.10
+~~~
 
-| 参数 | 截图取值 | 参数作用 | 配置要点 |
+
+
+
+
+示例中的网络参数可以按三层理解：
+
+| 参数 | 示例取值 | 参数作用 | 配置要点 |
 | --- | --- | --- | --- |
 | Interface | `Interface 1` 到 `Interface 20` | BPS 的虚拟测试接口，每个 Interface 可以承载一组客户端或服务端地址 | 性能测试要先确认流量从哪些端口进出，避免客户端和服务端标签绑到同一侧 |
 | Number | `1`、`2`、`3` 等 | Interface 的序号 | 用于和物理端口、测试拓扑对应，排查流量方向时很关键 |
@@ -45,18 +56,18 @@ featured: false
 | Ignore Pause Frames | 未勾选 | 是否忽略以太网 PAUSE 帧 | 不忽略时，链路层流控可能影响吞吐结果；压测前要明确是否允许流控介入 |
 | Impairments | `Impairments...` | 链路损伤配置入口 | 可模拟丢包、时延、抖动；本次性能基线测试通常不启用损伤 |
 | Packet Filter | `Packet Filter...` | 报文过滤配置入口 | 用于限制或筛选特定报文，普通并发/吞吐/CPS 测试通常保持默认 |
-| IPv4 External Hosts | `ext_default`，`192.168.100.220`，Count `5` | 外部真实目标主机或目标地址池 | 当 Server Tags 选择外部目标时，BPS 会把这些地址作为被测流量的服务端目标 |
+| IPv4 External Hosts | `ext_default`，`203.0.113.10`，Count `5` | 外部示例目标主机或目标地址池 | 当 Server Tags 选择外部目标时，BPS 会把这些地址作为被测流量的服务端目标 |
 | NAT / Proxy | 未勾选 | 是否按 NAT 或代理目标处理 | 如果 DUT 是 NAT、代理或反向代理设备，需要按真实路径选择 |
 | IPv4 Static Hosts | `i1_default`、`i2_default` 等 | BPS 模拟的 IPv4 客户端/服务端地址池 | 这是性能测试的地址资源池，直接决定可用四元组数量和并发上限 |
 | Container | `Interface 1`、`Interface 2` 等 | 静态地址池挂载在哪个 Interface 上 | Client Tags 和 Server Tags 必须落在正确接口，否则流量方向会错 |
 | Tags | `i1_default`、`i2_default` 等 | 地址池的逻辑标签 | 后续 Application Simulator 不直接选 IP，而是通过标签选客户端和服务端 |
-| Base IP Address | 如 `192.168.100.20`、`192.168.100.220`、`192.168.100.70` | 地址池起始 IP | Count 大于 1 时会从该地址开始连续生成多个端点 |
+| Base IP Address | 如 `192.0.2.10`、`198.51.100.10`、`203.0.113.10` | 地址池起始 IP | Count 大于 1 时会从该地址开始连续生成多个端点 |
 | Count | 如 `20`、`5`、`50`、`100` | 地址池数量 | 并发和新建测试中，Count 与源端口范围共同决定最大可用连接数 |
-| Gateway IP Address | 如 `192.168.100.1`、`192.168.3.1` | BPS 发往跨网段目标时使用的网关 | 必须指向 DUT 或测试网关，否则 ARP/路由不通 |
+| Gateway IP Address | 如 `192.0.2.1`、`198.51.100.1` | BPS 发往跨网段目标时使用的网关 | 必须指向 DUT 或测试网关，否则 ARP/路由不通 |
 | Netmask | 如 `24`、`16` | 地址池掩码 | 影响 BPS 判断目标是否同网段，以及是否走网关 |
 | PSN Netmask | `8` | 平台内部网络掩码参数 | 一般保持默认，不作为业务性能调优重点 |
 
-标签绑定截图中，`Client Tags` 选择 `i1_default`，`Server Tags` 选择 `i2_default`。这表示应用流量从 `i1_default` 对应的客户端地址池发起，访问 `i2_default` 对应的服务端地址池。后续三类测试都沿用这个思路：脚本绑定的是标签，不是单个 IP，所以扩展地址池时只要调整 Network Neighborhood，不需要重写 Super Flow。
+标签绑定示例中，`Client Tags` 选择 `i1_default`，`Server Tags` 选择 `i2_default`。这表示应用流量从 `i1_default` 对应的客户端地址池发起，访问 `i2_default` 对应的服务端地址池。后续三类测试都沿用这个思路：脚本绑定的是标签，不是单个 IP，所以扩展地址池时只要调整 Network Neighborhood，不需要重写 Super Flow。
 
 ### 2. 应用模拟器
 
@@ -69,18 +80,18 @@ featured: false
 - 传输侧：源端口范围、MSS、TCP Window、Window Scale。
 - 压力侧：最大并发、每秒 Super Flow、数据速率、升压/稳态/降压时长。
 
-截图中的 Application Simulator 公共参数如下：
+示例中的 Application Simulator 公共参数如下：
 
-| 参数 | 截图取值 | 参数作用 | 配置要点 |
+| 参数 | 示例取值 | 参数作用 | 配置要点 |
 | --- | --- | --- | --- |
 | Component Name | `ApplicationSimulator_1` | 当前应用模拟器组件名称 | 测试中可保留默认名；多个组件并行时建议改成能区分业务方向的名称 |
 | State | `Active` | 组件是否参与测试执行 | 只有 Active 的组件才会发流；临时禁用某条业务流时可改为非 Active |
 | Include in Report | 勾选 | 是否纳入报告 | 建议开启，方便报告里保留配置和统计 |
 | Component Tags | `Client Tags: i1_default`，`Server Tags: i2_default` | 绑定客户端和服务端地址池 | 这是流量方向的核心参数，配错会导致流量不经过预期 DUT 路径 |
-| Application Profile | 并发/新建为 `http_test_ruishu`，吞吐为 `00-weiwei-tuntu2` | 引用的应用画像 | 决定加载哪个 Super Flow、协议动作和业务模型 |
+| Application Profile | 并发/新建为 `http_demo`，吞吐为 `throughput_demo` | 引用的应用画像 | 决定加载哪个 Super Flow、协议动作和业务模型 |
 | Delay Start | `00:00:00` | 测试开始后延迟多久再启动该组件 | 多业务错峰压测时可使用；本例立即启动 |
 | Current Load Profile | `Default` | 当前负载曲线模板 | 决定 Ramp Up、Steady State、Ramp Down 的行为和时长 |
-| Data Rate Unlimited | 并发/新建截图勾选；吞吐截图保留速率字段 | 是否不按数据速率限流 | 并发和 CPS 测试通常开启，避免带宽成为主限制；吞吐测试若要严格控速，应确认该项与 Minimum/Maximum Data Rate 的生效关系 |
+| Data Rate Unlimited | 并发/新建示例勾选；吞吐示例保留速率字段 | 是否不按数据速率限流 | 并发和 CPS 测试通常开启，避免带宽成为主限制；吞吐测试若要严格控速，应确认该项与 Minimum/Maximum Data Rate 的生效关系 |
 | Data Rate Scope | `Limit Per-Interface Throughput` 或 `Limit Aggregate Throughput` | 限速作用范围 | Per-Interface 按单接口限制，Aggregate 按组件总吞吐限制 |
 | Data Rate Unit | `Megabits / Second` | 速率单位 | Mbps 适合 1G/10G 链路测试；报告中要说明是单向还是聚合吞吐 |
 | Data Rate Type | `Constant` | 速率变化方式 | Constant 表示稳态目标固定，便于观察设备是否能持续承载 |
@@ -114,7 +125,7 @@ featured: false
 
 ### 2. 关键配置
 
-并发场景的 Application Profile 为 `http_test_ruishu`，主要参数如下：
+并发场景的 Application Profile 为 `http_demo`，主要参数如下：
 
 | 配置项 | 配置值 | 说明 |
 | --- | --- | --- |
@@ -129,13 +140,25 @@ featured: false
 | TCP Window Scale | `0` | 不放大 TCP 窗口 |
 | Initial Congestion Window | `4` | 保守的拥塞窗口 |
 
-![并发-应用模拟器参数](10-并发-应用模拟器参数.webp)
 
-![并发-App配置与端口TCP](11-并发-App配置与端口TCP.webp)
 
-![并发-TCP与IP配置](12-并发-TCP与IP配置.webp)
+~~~panel
+并发测试 · 应用模拟器
+最大并发会话 | 2,200,000
+每秒建流上限 | 10,000
+源端口范围 | 1024–65535
+初始接收窗口 | 5,792
+窗口扩大因子 | 0
+初始拥塞窗口 | 4
+~~~
 
-这些截图中的端口、TCP 和 IP 参数含义如下。吞吐场景与并发/新建场景的主要区别在 `Initial Receive Window`、`TCP Window Scale` 和 `Initial Congestion Window`。
+
+
+
+
+
+
+这些示例中的端口、TCP 和 IP 参数含义如下。吞吐场景与并发/新建场景的主要区别在 `Initial Receive Window`、`TCP Window Scale` 和 `Initial Congestion Window`。
 
 | 参数 | 并发/新建取值 | 吞吐取值 | 参数作用 | 配置要点 |
 | --- | --- | --- | --- | --- |
@@ -179,15 +202,24 @@ featured: false
 
 这里的关键点是"小响应 + 保持连接"。如果响应体过大，测试会混入吞吐压力；如果连接快速关闭，测试会更接近新建连接能力，而不是并发保持能力。
 
-![并发-SuperFlow请求](13-并发-SuperFlow请求.webp)
 
-![并发-SuperFlow响应](14-并发-SuperFlow响应.webp)
 
-并发 Super Flow `test_ruishu` 的请求和响应参数说明如下：
+~~~panel
+并发测试 · HTTP 交互
+客户端请求 | GET（默认路径）
+服务端响应 | 200 OK
+响应体 | 1 字节
+~~~
 
-| 参数 | 截图取值 | 参数作用 | 对并发测试的影响 |
+
+
+
+
+并发 Super Flow `session_demo` 的请求和响应参数说明如下：
+
+| 参数 | 示例取值 | 参数作用 | 对并发测试的影响 |
 | --- | --- | --- | --- |
-| Super Flow Name | `test_ruishu` | Super Flow 名称 | 便于在 Application Profile 中引用 |
+| Super Flow Name | `session_demo` | Super Flow 名称 | 便于在 Application Profile 中引用 |
 | Category | `Testing and Measurement` | 分类 | 用于管理和检索测试流 |
 | Tags | `Testing and Measurement`、`NAT` | 标签 | 表示该流可用于测试计量和 NAT 场景 |
 | Protocol | `HTTP` | 应用协议 | BPS 会按 HTTP 请求/响应模型生成事务 |
@@ -241,9 +273,18 @@ featured: false
 
 曲线表现为：会话数逐步爬升到约 220 万，稳态阶段保持不变，最后按降压时间释放。这个曲线适合观察设备在高并发稳态下是否出现会话丢失、异常关闭、CPU 或内存持续上涨。
 
-![并发-LoadProfile](15-并发-LoadProfile.webp)
 
-Load Profile 截图中的曲线和字段含义如下：
+
+~~~panel phases
+并发测试 · 负载阶段
+升压 | 3 分 40 秒
+稳态 | 3 分钟
+降压 | 3 分 40 秒
+~~~
+
+
+
+Load Profile 示例中的曲线和字段含义如下：
 
 | 参数 | 并发取值 | 参数作用 | 说明 |
 | --- | --- | --- | --- |
@@ -259,8 +300,8 @@ Load Profile 截图中的曲线和字段含义如下：
 | Ramp Down Behavior | `Full Close` | 降压阶段行为 | 按正常关闭流程释放连接 |
 | Ramp Down Time Interval | `00:03:40` | 降压时长 | 与升压对称，避免瞬间关闭造成额外冲击 |
 | 总时长 | `00:10:20` | 整个测试运行时长 | 等于 3:40 + 3:00 + 3:40 |
-| 图中蓝线 | 约 `2200000` | 最大会话曲线 | 应该在稳态保持水平，若下降说明会话保持失败或资源不足 |
-| 图中绿/黄线 | 接近底部 | 速率或吞吐辅助曲线 | 并发场景响应体只有 1 字节，因此数据速率不会很高 |
+| 最大会话曲线 | 约 `2200000` | 最大会话曲线 | 应该在稳态保持水平，若下降说明会话保持失败或资源不足 |
+| 辅助曲线 | 接近底部 | 速率或吞吐辅助曲线 | 并发场景响应体只有 1 字节，因此数据速率不会很高 |
 
 ### 5. 结果观察重点
 
@@ -284,7 +325,7 @@ Load Profile 截图中的曲线和字段含义如下：
 
 ### 2. 关键配置
 
-吞吐场景的 Application Profile 为 `00-weiwei-tuntu2`，主要参数如下：
+吞吐场景的 Application Profile 为 `throughput_demo`，主要参数如下：
 
 | 配置项 | 配置值 | 说明 |
 | --- | --- | --- |
@@ -304,17 +345,29 @@ Load Profile 截图中的曲线和字段含义如下：
 
 吞吐场景的 TCP 参数明显比并发场景更激进。`65535` 的接收窗口配合 Window Scale `7`，可以支持更大的在途数据量；Initial Congestion Window `16` 也有利于更快拉升带宽。
 
-![吞吐-应用模拟器参数](20-吞吐-应用模拟器参数.webp)
 
-![吞吐-App配置与端口TCP](21-吞吐-App配置与端口TCP.webp)
 
-![吞吐-TCP与IP配置](22-吞吐-TCP与IP配置.webp)
+~~~panel
+吞吐测试 · 应用模拟器
+最大并发会话 | 20,000
+每秒建流上限 | 4,000
+源端口范围 | 1024–65535
+初始接收窗口 | 65,535
+窗口扩大因子 | 7
+初始拥塞窗口 | 16
+~~~
+
+
+
+
+
+
 
 ### 3. Super Flow 设计
 
 吞吐测试使用较大 HTTP 响应：
 
-- Super Flow：`http flow lower payload`。
+- Super Flow：`download_demo`。
 - 客户端动作：`GET /video.fli`。
 - 自定义 User-Agent：`Client Agent`。
 - 服务端动作：`Response 200 OK`。
@@ -324,19 +377,28 @@ Load Profile 截图中的曲线和字段含义如下：
 
 这里使用 512 KB 左右的响应体，目的是让每条连接产生足够的数据传输。相比 1 字节响应，它更能模拟下载类、视频类或大对象传输场景，也更容易把设备转发链路压到目标吞吐。
 
-![吞吐-SuperFlow请求](23-吞吐-SuperFlow请求.webp)
 
-![吞吐-SuperFlow响应](24-吞吐-SuperFlow响应.webp)
 
-吞吐 Super Flow `http flow lower payload` 与并发流的字段大体一致，但以下参数发生了关键变化：
+~~~panel
+吞吐测试 · HTTP 交互
+客户端请求 | GET /video.fli
+服务端响应 | 200 OK
+响应体 | 524,288 字节
+~~~
 
-| 参数 | 截图取值 | 参数作用 | 对吞吐测试的影响 |
+
+
+
+
+吞吐 Super Flow `download_demo` 与并发流的字段大体一致，但以下参数发生了关键变化：
+
+| 参数 | 示例取值 | 参数作用 | 对吞吐测试的影响 |
 | --- | --- | --- | --- |
-| Super Flow Name | `http flow lower payload` | Super Flow 名称 | 明确这是低层载荷/大对象传输类 HTTP 流 |
+| Super Flow Name | `download_demo` | Super Flow 名称 | 明确这是低层载荷/大对象传输类 HTTP 流 |
 | Description | 单次 GET 视频文件请求 | 流量模型描述 | 说明该流用于模拟下载视频文件 |
 | Tags | `Testing and Measurement`、`Proxy`、`NAT` | 分类标签 | 可用于代理、NAT 路径下的吞吐测试 |
 | Protocol | `HTTP` | 应用协议 | 通过 HTTP 事务承载大响应体 |
-| Server | `HTTP Server` | 服务端角色 | 与并发/新建截图中的 `Server` 命名不同，但作用相同 |
+| Server | `HTTP Server` | 服务端角色 | 与并发/新建示例中的 `Server` 命名不同，但作用相同 |
 | Request Method | `GET` | HTTP 方法 | 下载对象通常使用 GET |
 | Request path | `/video.fli` | 请求对象路径 | 让测试语义更接近视频/文件下载 |
 | Custom User-Agent | `Client Agent` | 自定义 User-Agent | 可用于模拟特定客户端或让 DUT 策略命中 User-Agent 条件 |
@@ -365,7 +427,16 @@ Load Profile 截图中的曲线和字段含义如下：
 
 稳态阶段不是单纯保持连接，而是持续打开和关闭会话，同时维持数据传输。这种模型更接近真实业务里的连续请求，也能观察吞吐在连接变化下是否稳定。
 
-![吞吐-LoadProfile](25-吞吐-LoadProfile.webp)
+
+
+~~~panel phases
+吞吐测试 · 负载阶段
+升压 | 30 秒
+稳态 | 3 分钟
+降压 | 30 秒
+~~~
+
+
 
 吞吐 Load Profile 的字段解释如下：
 
@@ -378,9 +449,9 @@ Load Profile 截图中的曲线和字段含义如下：
 | Ramp Down Behavior | `Full Close` | 降压关闭连接 | 结束时正常释放连接 |
 | Ramp Down Time Interval | `00:00:30` | 降压时长 | 30 秒内完成释放 |
 | 总时长 | `00:04:00` | 整体测试时间 | 等于 0:30 + 3:00 + 0:30 |
-| 图中蓝线 | 约 `20000` | 最大会话曲线 | 吞吐测试不追求百万并发，保持 2 万级连接即可 |
-| 图中绿线 | 约 `7000` | 数据速率或目标下限曲线 | 对应 Minimum Data Rate `7000 Mbps` |
-| 图中黄线 | 约 `4000` | 每秒 Super Flow 曲线 | 对应 Maximum Super Flows Per Second `4000` |
+| 最大会话曲线 | 约 `20000` | 最大会话曲线 | 吞吐测试不追求百万并发，保持 2 万级连接即可 |
+| 数据速率曲线 | 约 `7000` | 数据速率或目标下限曲线 | 对应 Minimum Data Rate `7000 Mbps` |
+| 每秒建流曲线 | 约 `4000` | 每秒 Super Flow 曲线 | 对应 Maximum Super Flows Per Second `4000` |
 
 ### 5. 结果观察重点
 
@@ -405,7 +476,7 @@ Load Profile 截图中的曲线和字段含义如下：
 
 ### 2. 关键配置
 
-新建场景的 Application Profile 为 `http_test_ruishu`，Super Flow 为 `http_test_xinjian`，主要参数如下：
+新建场景的 Application Profile 为 `http_demo`，Super Flow 为 `connection_demo`，主要参数如下：
 
 | 配置项 | 配置值 | 说明 |
 | --- | --- | --- |
@@ -420,17 +491,29 @@ Load Profile 截图中的曲线和字段含义如下：
 | TCP Window Scale | `0` | 不放大窗口 |
 | Initial Congestion Window | `4` | 保守发送 |
 
-![新建-应用模拟器参数](30-新建-应用模拟器参数.webp)
 
-![新建-App配置与端口TCP](31-新建-App配置与端口TCP.webp)
 
-![新建-TCP与IP配置](32-新建-TCP与IP配置.webp)
+~~~panel
+新建连接 · 应用模拟器
+最大并发会话 | 10,000
+每秒建流上限 | 8,000
+源端口范围 | 1024–65535
+初始接收窗口 | 5,792
+窗口扩大因子 | 0
+初始拥塞窗口 | 4
+~~~
+
+
+
+
+
+
 
 ### 3. Super Flow 设计
 
 新建连接测试使用轻量 HTTP 页面请求：
 
-- Super Flow：`http_test_xinjian`。
+- Super Flow：`connection_demo`。
 - 客户端动作：`GET /index.html`。
 - 服务端动作：`Response 200 OK`。
 - Content-Type：`text/html`。
@@ -440,15 +523,24 @@ Load Profile 截图中的曲线和字段含义如下：
 
 这里的响应长度同样被压到 1 字节，目的是减少数据传输时间，让连接可以更快完成请求、响应和释放，突出每秒建连能力。
 
-![新建-SuperFlow请求](33-新建-SuperFlow请求.webp)
 
-![新建-SuperFlow响应](34-新建-SuperFlow响应.webp)
 
-新建 Super Flow `http_test_xinjian` 与并发流同样是轻量 HTTP，但它明确配置了请求路径和事务结束行为：
+~~~panel
+新建连接 · HTTP 交互
+客户端请求 | GET /index.html
+服务端响应 | 200 OK
+响应体 | 1 字节
+~~~
 
-| 参数 | 截图取值 | 参数作用 | 对新建测试的影响 |
+
+
+
+
+新建 Super Flow `connection_demo` 与并发流同样是轻量 HTTP，但它明确配置了请求路径和事务结束行为：
+
+| 参数 | 示例取值 | 参数作用 | 对新建测试的影响 |
 | --- | --- | --- | --- |
-| Super Flow Name | `http_test_xinjian` | Super Flow 名称 | 作为新建连接测试的专用 HTTP 流 |
+| Super Flow Name | `connection_demo` | Super Flow 名称 | 作为新建连接测试的专用 HTTP 流 |
 | Tags | `Testing and Measurement`、`NAT` | 标签 | 适合在 NAT 或安全网关路径下测 CPS |
 | Protocol | `HTTP` | 应用协议 | 每条连接完成一个轻量 HTTP 事务 |
 | Request Method | `GET` | HTTP 方法 | 请求开销小，便于提高 CPS |
@@ -479,7 +571,16 @@ Load Profile 截图中的曲线和字段含义如下：
 
 按上述负载曲线执行时，预期表现是每秒 Super Flow 快速升到 `8000` 并保持，最大会话数约 `10000`。这种曲线适合直接打到目标 CPS，快速观察设备是否能稳定接住连接洪峰。
 
-![新建-LoadProfile](35-新建-LoadProfile.webp)
+
+
+~~~panel phases
+新建连接 · 负载阶段
+升压 | 3 秒
+稳态 | 3 分钟
+降压 | 3 秒
+~~~
+
+
 新建 Load Profile 的字段解释如下：
 
 | 参数 | 新建取值 | 参数作用 | 说明 |
@@ -492,9 +593,9 @@ Load Profile 截图中的曲线和字段含义如下：
 | Ramp Down Behavior | `Full Close` | 降压阶段关闭连接 | 正常释放连接资源 |
 | Ramp Down Time Interval | `00:00:03` | 降压时长 | 3 秒内完成快速降压 |
 | 总时长 | `00:03:06` | 整体测试时间 | 等于 0:03 + 3:00 + 0:03 |
-| 图中蓝线 | 约 `10000` | 最大会话曲线 | 对应 Maximum Simultaneous Super Flows `10000` |
-| 图中黄线 | 约 `8000` | 每秒 Super Flow 曲线 | 对应 CPS/SFPS 目标 `8000` |
-| 图中绿线 | 约 `1000` | 数据速率或辅助曲线 | 新建测试中不是主指标，主要用于确认没有意外带宽瓶颈 |
+| 最大会话曲线 | 约 `10000` | 最大会话曲线 | 对应 Maximum Simultaneous Super Flows `10000` |
+| 每秒建流曲线 | 约 `8000` | 每秒 Super Flow 曲线 | 对应 CPS/SFPS 目标 `8000` |
+| 数据速率曲线 | 约 `1000` | 数据速率或辅助曲线 | 新建测试中不是主指标，主要用于确认没有意外带宽瓶颈 |
 
 ### 5. 结果观察重点
 

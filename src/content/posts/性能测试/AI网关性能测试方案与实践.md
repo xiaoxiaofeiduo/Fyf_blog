@@ -1,14 +1,14 @@
 ---
+id: ai-gateway-performance
 title: AI 网关性能测试方案与实践：从 Mock 服务到 QPS、延迟与 TTFT
 date: 2026-09-10
 summary: 一次完整的 AI 网关性能测试实践：构建可控 Mock LLM，设计非流式最大 QPS 与流式 TTFT 两套方案，接入 k6、Prometheus 和 Grafana，并通过多轮 A/B 测试得到可解释的容量结论。
-tags: AI网关, 性能测试, k6, Mock LLM, TTFT, SSE, Prometheus, Grafana, PostgreSQL
-cover: app-purple
+tags: AI网关, k6, Mock LLM, TTFT, SSE, Prometheus, Grafana, PostgreSQL
 readingTime: 32 分钟
-featured: true
+art: 31
+legacySlug: 性能测试-AI网关性能测试方案与实践
+diagram: gateway
 ---
-
-# AI 网关性能测试方案与实践：从 Mock 服务到 QPS、延迟与 TTFT
 
 AI 网关的性能测试不能只看一个 QPS 数字。
 
@@ -202,7 +202,7 @@ Mock 也提供 Dockerfile 和 Compose：构建阶段使用 Rust 镜像，运行�
 
 #### AI 网关与 PostgreSQL
 
-AI 网关和 PG 使用离线 bundle 部署到 All-in-One 节点的 `/home` 目录，再把网关数据库地址改为：
+AI 网关和 PG 使用离线 bundle 部署到 All-in-One 节点的 `/opt/gateway` 目录，再把网关数据库地址改为：
 
 ```text
 127.0.0.1:5432/aigateway
@@ -227,7 +227,7 @@ PG 容器/服务健康
 压测目录统一部署到：
 
 ```text
-/home/<user>/gateway-benchmark/
+/opt/gateway/<user>/gateway-benchmark/
 ```
 
 目录包含目标配置、HTTP/SSE 脚本、单节点包装脚本、A/B 编排脚本、聚合脚本和文件句柄配置。`config.js` 只保存地址，不保存 API Key：

@@ -1,14 +1,13 @@
 ---
+id: gin-stream
 title: 用 Go + Gin 搭一个本地 AI 流式响应 Mock 服务
 date: 2026-06-24
 summary: 为了让前端可以稳定复现各种 AI 聊天场景，用 Go + Gin 搭建了一个轻量本地 Mock 服务，模拟 OpenAI 风格和自定义协议的流式聊天接口。
 tags: Go, Gin, Mock服务, SSE, 流式响应, 前端调试, AI接口
-cover: app-teal
 readingTime: 10 分钟
-featured: false
+art: 4
+legacySlug: AI-实践-go-gin-mock-chat-server
 ---
-
-# 用 Go + Gin 搭一个本地 AI 流式响应 Mock 服务
 
 在做 AI 聊天类产品的前端开发时，经常会遇到一个问题：真实模型接口不稳定、成本高、响应内容不可控，而且流式响应的调试链路很长。为了让前端可以稳定复现各种场景，我做了一个轻量的本地 Mock 服务，用 Go + Gin 模拟 OpenAI 风格和自定义协议的聊天接口。
 

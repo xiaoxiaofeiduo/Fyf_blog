@@ -1,12 +1,15 @@
 ---
+id: ubuntu
 title: Ubuntu 使用小技巧
 date: 2026-05-22
 summary: 迁移旧博客中 Ubuntu 使用过程中积累的小技巧，包括 vi 输入异常、root SSH 登录和 IP 配置。
 tags: Ubuntu, Linux, 运维基础
-cover: app-orange
 readingTime: 6 分钟
-featured: false
+art: 12
+legacySlug: 系统运维-ubuntu-tips
 ---
+
+> 公开版已使用示例地址和配置，实际部署时请按自己的环境替换。
 
 # 简介
 
@@ -54,12 +57,12 @@ ubuntu18 以后的 IP 配置文件一般存放在 /etc/netplan/****.yaml 文件�
 network:
   ethernets:
     ens233:     #配置的网卡的名称
-      addresses: [192.168.2.2/24]    #配置的静态ip地址和掩码
+      addresses: [192.0.2.20/24]    #配置的静态ip地址和掩码
       dhcp4: no    #关闭DHCP，需要打开DHCP则写yes
       optional: true
-      gateway4: 192.168.2.254    #网关地址
+      gateway4: 192.0.2.1    #网关地址
       nameservers:
-         addresses: [192.168.31.1,114.114.114.114]    #DNS服务器地址，多个DNS服务器地址需要用英文逗号分隔开
+         addresses: [192.0.2.53,198.51.100.53]    #DNS服务器地址，多个DNS服务器地址需要用英文逗号分隔开
   version: 2
   renderer: networkd    #指定后端采用systemd-networkd或者Network Manager，可不填写则默认使用systemd-workd
 ```
