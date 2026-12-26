@@ -24,6 +24,8 @@ const paths={
   archive:'<path d="M4 9v11h16V9M9 13h6"/><rect x="2" y="4" width="20" height="5" rx="1.3"/>',
   menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',
   back:'<path d="m14.5 6-6 6 6 6"/>',
+  external:'<path d="M6 18 18 6M7 6h11v11"/>',
+  star:'<path d="m12 2 3.08 6.4 7.02 1-5.08 4.97 1.2 7L12 18.06l-6.22 3.31 1.2-7L1.9 9.4l7.02-1z"/>',
   check:'<path d="m5 12 4 4L19 6"/>'
 };
 const icon=(name,size=20)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
@@ -67,13 +69,97 @@ const card=p=>`<article class="card">
     ${bookmark(p)}
   </div>
 </article>`;
-const github='https://github.com/xiaoxiaofeiduo';
+const owner='xiaoxiaofeiduo';
+const github='https://github.com/'+owner;
 const ghLogo=`<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 .6A11.66 11.66 0 0 0 8.31 23.3c.58.11.8-.25.8-.56v-2.18c-3.24.7-3.92-1.38-3.92-1.38-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.03 1.8 2.73 1.27 3.4.98.1-.75.4-1.27.74-1.56-2.59-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.31 1.19-3.13-.12-.3-.51-1.48.12-3.1 0 0 .99-.31 3.21 1.19a11.15 11.15 0 0 1 5.85 0c2.22-1.5 3.2-1.2 3.2-1.2.64 1.63.25 2.81.13 3.11.75.82 1.2 1.86 1.2 3.13 0 4.48-2.73 5.45-5.32 5.75.42.36.79 1.06.79 2.16v3.2c0 .31.21.68.8.56A11.66 11.66 0 0 0 12 .6Z"/></svg>`;
 const projects=[
  ['OrbiGate','用一个网关管理不同的模型和服务。','OrbiGate',9],
  ['Agent 测试平台','固定模型的工具调用，反复验证安全策略。','agent_test_platform',0],
  ['AI 对话模拟服务','在本地模拟聊天接口，控制每次返回的字数。','mock_openai_interface',4]
 ];
+const blogRepo='Fyf_blog';
+// 展示上次核实的公开数字。更新失败时仍可在 GitHub 查看和加星。
+const initialStars={Fyf_blog:7,OrbiGate:0,agent_test_platform:0,mock_openai_interface:0};
+const counts=new Map(), fetching=new Set();
+const ttl=30*60*1000;
+const formatStars=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1});
+
+function starLink(repo,name){
+ const label=`在 GitHub 给${name==='本站'?'本站':' '+name+' '}加 Star（新标签页）`;
+ return `<a class="repo-star" data-repo="${repo}" href="${github}/${repo}#star-button" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}">
+   ${repo===blogRepo?ghLogo:icon('star',16)}<span class="star-label">Star</span><span class="star-count">${formatStars.format(initialStars[repo])}</span></a>`;
+}
+function projectRow([name,summary,repo,number]){
+ return `<article class="project">
+    ${cover({number})}
+    <h3><a class="repo-link" href="${github}/${repo}" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看 ${name}（新标签页）">${name}${icon('external',17)}</a></h3>
+    ${starLink(repo,name)}
+    <p>${summary}</p>
+   </article>`;
+}
+function displayStars(repo,count){
+ for(const a of $$('.repo-star[data-repo="'+repo+'"]')){
+   const value=$('.star-count',a);
+   value.textContent=formatStars.format(count);
+   const label=a.getAttribute('aria-label').split('，Star 数')[0];
+   a.title=label+'，Star 数 '+count;
+   a.setAttribute('aria-label',a.title);
+ }
+}
+async function updateStars(repo,force=false){
+ if(!Object.hasOwn(initialStars,repo))return;
+ const key='stars-'+repo;
+ if(!counts.has(repo)){
+   try{
+     const entry=JSON.parse(store.get(key));
+     if(Number.isSafeInteger(entry?.count)&&entry.count>=0&&Number.isFinite(entry.time))counts.set(repo,entry);
+   }catch{}
+ }
+ const last=counts.get(repo);
+ if(last)displayStars(repo,last.count);
+ if(fetching.has(repo)||(!force&&last&&Date.now()-last.time<ttl))return;
+ fetching.add(repo);
+ try{
+   const res=await fetch('https://api.github.com/repos/'+owner+'/'+repo,{
+     credentials:'omit',referrerPolicy:'no-referrer',cache:force?'reload':'default',signal:AbortSignal.timeout(6000)
+   });
+   if(!res.ok)return;
+   const {stargazers_count:count}=await res.json();
+   if(!Number.isSafeInteger(count)||count<0)return;
+   const entry={count,time:Date.now()};
+   counts.set(repo,entry);
+   store.set(key,JSON.stringify(entry));
+   displayStars(repo,count);
+ }catch{
+   // 匿名接口限流或网络不可用时，保留上次的计数。
+ }finally{fetching.delete(repo)}
+}
+function refreshStars(){
+ const repos=new Set($$('.repo-star').map(a=>a.dataset.repo));
+ for(const repo of repos)updateStars(repo);
+}
+const compactHeader=matchMedia('(max-width:780px)');
+const template=document.createElement('template');
+template.innerHTML=starLink(blogRepo,'本站');
+const blogStar=template.content.firstElementChild;
+function placeBlogStar(){
+ if(!compactHeader.matches) $('.tools').prepend(blogStar);
+ else if($('.author-links')) $('.author-links').append(blogStar);
+ else $('.footer button').before(blogStar);
+}
+compactHeader.addEventListener('change',placeBlogStar);
+let returningFrom;
+document.addEventListener('click',event=>{
+ const a=event.target.closest('.repo-star');
+ if(a)returningFrom=a.dataset.repo;
+});
+window.addEventListener('focus',()=>{
+ if(!returningFrom)return;
+ const repo=returningFrom;
+ returningFrom=null;
+ updateStars(repo,true);
+});
+
 function profile(){
  document.title='云飞 · 个人主页';
  app.innerHTML=`<section class="hero personal"><div class="wrap intro">
@@ -87,11 +173,11 @@ function profile(){
       <p>我对那些「只出现过一次」的问题格外好奇。做 Web 安全测试时，我可以回放同一条请求。换成 AI 应用，连模型的回答都可能每次不一样。</p>
       <p>比如，同一句话一次发完，和拆成几十段慢慢发，聊天窗口最后显示的内容会一样吗？我用 Go 写了个模拟服务，把回答固定下来，每次发几个字都能自己定。</p>
       <p>这些笔记也是写给几个月后的自己看的。再遇到同一个报错，我想记得该改哪一行，也想记得当时是怎么找到它的。</p>
-      <a class="github" href="${github}" target="_blank" rel="noopener noreferrer">${ghLogo}GitHub <span>@xiaoxiaofeiduo</span></a>
+      <div class="author-links"><a class="github" href="${github}" target="_blank" rel="noopener noreferrer">${ghLogo}GitHub <span>@${owner}</span></a></div>
     </section>
     <section class="work">
-      <h2>我的项目</h2>
-      ${projects.map(([name,summary,repo,number])=>`<a href="${github}/${repo}" target="_blank" rel="noopener noreferrer" title="在 GitHub 查看 ${name}">${cover({number})}<div><h3>${name}</h3><p>${summary}</p></div></a>`).join('')}
+      <div class="projects-head"><h2>我的项目</h2><a href="${github}?tab=repositories" target="_blank" rel="noopener noreferrer">全部项目 ${icon("external",16)}</a></div>
+      ${projects.map(projectRow).join('')}
     </section>
    </div>
    <section class="recommend">
@@ -217,6 +303,8 @@ function render(restore=false){
  $$('[data-section]').forEach(a=>a.dataset.section===pageName?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  document.body.classList.toggle('reading',!!p);
  if(p)reader(p);else if(pageName==='profile')profile();else renderList(pageName,tag?category(tag):(cats[cat]?cat:0),page,tag);
+ placeBlogStar();
+ refreshStars();
  sections=$$('.prose h2');
  previousActive='';
  const fallback=(!p&&pageName==='home'&&(page>1||(!leftArticle&&restore==='page')))?$('.shelf').offsetTop-$('.topbar').offsetHeight:0;

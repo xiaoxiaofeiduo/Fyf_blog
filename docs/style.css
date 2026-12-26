@@ -355,25 +355,63 @@ dialog::backdrop{background:#08183066;backdrop-filter:blur(5px)}
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;scroll-behavior:auto!important}}
 .biography{display:grid;grid-template-columns:1.16fr 1fr;gap:clamp(52px,7vw,110px);padding:42px 0 38px;border-bottom:1px solid var(--line)}
 .biography h2,.recommend-head h2{font-size:1.48rem;color:var(--title);line-height:1.45;letter-spacing:.03em}
-.story h2,.work h2{margin-bottom:16px}
+.story h2,.projects-head{margin-bottom:16px}
 .story p{line-height:1.95;letter-spacing:.02em;text-wrap:pretty}
 .story p+p{margin-top:10px}
-.github{display:inline-flex;gap:8px;align-items:center;margin-top:20px;font-size:.94rem;font-weight:650;color:var(--title)}
+.author-links,.github,.projects-head,.projects-head a,.repo-link,.repo-star{display:flex;align-items:center}
+.author-links{gap:14px;margin-top:20px;flex-wrap:wrap}
+.github{gap:8px;font-size:.94rem;font-weight:650;color:var(--title);min-height:34px}
 .github span{color:var(--soft);font-weight:400}
-.work a{display:flex;gap:18px;align-items:center;padding:14px 0}
-.work a:first-of-type{padding-top:4px}
-.work a+a{border-top:1px solid var(--line)}
-.work .cover{border-radius:9px;width:clamp(104px,9.3vw,128px);flex:none}
+.projects-head{justify-content:space-between}
+.projects-head a{font-size:.91rem;color:var(--soft);gap:3px}
+.project{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:14px;row-gap:2px;align-items:center;padding:13px 0}
+.project:first-of-type{padding-top:2px}
+.project+.project{border-top:1px solid var(--line)}
+.work .cover{grid-row:1/3;border-radius:9px;width:clamp(104px,9.3vw,128px)}
 .work h3{font-size:1.07rem;font-weight:650;color:var(--title);line-height:1.45}
-.work p{font-size:.91rem;color:var(--soft);margin-top:5px;line-height:1.6}
-.work a:hover h3,.github:hover,.github:hover span,.recommend-head a:hover{color:var(--blue)}
-.work a:hover .cover i{transform:translate(-50%,-50%) scale(1.045)}
+.repo-link{gap:5px;min-height:32px;width:fit-content}
+.repo-link::after{content:"";position:absolute;inset:0}
+.repo-link svg{color:var(--muted);transition:transform .2s}
+.work p{grid-column:2/-1;font-size:.91rem;color:var(--soft);line-height:1.6}
+.repo-link:is(:hover,:focus-visible),.github:hover,.github:hover span,.recommend-head a:hover,.projects-head a:hover{color:var(--blue)}
+.repo-link:is(:hover,:focus-visible) svg{color:var(--blue);transform:translate(2px,-2px)}
+.project:has(.repo-link:hover) .cover i{transform:translate(-50%,-50%) scale(1.045)}
+.repo-star{position:relative;z-index:1;justify-content:center;gap:5px;min-height:33px;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--title);font-size:.875rem;line-height:1.3;font-weight:600;white-space:nowrap;transition:background .18s,border-color .18s}
+.project .repo-star svg{stroke:#b97809;fill:#ffdf80}
+:root[data-theme=dark] .project .repo-star svg{stroke:#ffd878;fill:#a36b14}
+.star-count{padding-left:8px;border-left:1px solid var(--line);margin-left:3px;color:var(--soft);font-size:.84rem;font-weight:550;font-variant-numeric:tabular-nums}
+.repo-star:is(:hover,:focus-visible){border-color:#dfa938;background:#fff7df;color:#694000}
+:root[data-theme=dark] .repo-star:is(:hover,:focus-visible){background:#382d1c;color:#ffde8b;border-color:#896625}
+.project .repo-star:is(:hover,:focus-visible) svg{fill:#ffcb43;stroke:#aa7100}
+.tools .repo-star{min-height:36px;gap:7px;margin-right:3px;background-color:var(--subtle)}
+.repo-star[data-repo="Fyf_blog"] svg{fill:currentColor;stroke:none}
+.tools .repo-star:hover{background:var(--pale);border-color:var(--blue);color:var(--blue)}
+@media(max-width:780px){
+ .repo-star{min-height:36px}
+ .author-links{justify-content:space-between}
+ .footer{flex-wrap:wrap;gap:14px}
+}
+@media(max-width:435px),(min-width:781px) and (max-width:955px){
+ .project .star-label{display:none}
+ .project .star-count{border:0;padding:0;margin:0}
+ .project .repo-star{gap:6px;padding:4px 9px}
+ .project .repo-link{gap:3px}
+}
+@media(max-width:365px){
+ .work .project{column-gap:9px}
+ .work .project .cover{width:75px}
+ .author-links{gap:6px}
+ .github{gap:5px;font-size:.875rem}
+ .footer .repo-star{order:1;margin-inline:auto}
+ .footer .repo-star+button{margin-left:auto}
+}
+
 .recommend-head{display:flex;align-items:center;justify-content:space-between;margin:35px 0 22px}
 .recommend-head a{font-size:.94rem;color:var(--soft)}
 .recommend-head span{margin-left:4px;display:inline-block;font-size:.86rem;padding:1px 7px;background:var(--pale);color:var(--blue);border-radius:6px;font-weight:600}
 @media(max-width:1090px){
  .biography{column-gap:42px;grid-template-columns:1.15fr 1fr}
- .work a{gap:12px}
+ .project{column-gap:12px}
  .work p{font-size:.875rem}
  .story p{line-height:1.8}
 }
@@ -381,7 +419,7 @@ dialog::backdrop{background:#08183066;backdrop-filter:blur(5px)}
  .biography{gap:32px}
  .work .cover{width:88px}
  .work h3{font-size:1rem}
- .work a{padding:18px 0}
+ .project{padding:17px 0}
  .recommend .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
  .recommend .grid .readtime{display:none}
  .recommend .card-body{padding:15px}
@@ -390,12 +428,12 @@ dialog::backdrop{background:#08183066;backdrop-filter:blur(5px)}
 @media(max-width:780px){
  .biography{grid-template-columns:minmax(0,1fr);gap:30px;padding:28px 0 16px}
  .biography h2,.recommend-head h2{font-size:1.3rem}
- .story h2,.work h2{margin-bottom:12px}
- .github{margin-top:14px}
+ .story h2,.projects-head{margin-bottom:12px}
+ .author-links{margin-top:14px}
  .work .cover{width:clamp(94px,26vw,140px)}
- .work a{gap:15px;padding:14px 0}
+ .project{column-gap:14px;padding:14px 0}
  .work h3{font-size:1rem}
- .work p{margin-top:3px}
+ .project{row-gap:3px}
  .recommend-head{margin:25px 0 18px}
 }
 @media(max-width:475px){
